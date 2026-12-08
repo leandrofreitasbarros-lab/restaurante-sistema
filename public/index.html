@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sabor & Arte Bistrô | Sistema de Pedidos</title>
+  <!-- Fontes elegantes: Playfair Display e Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Ícones Lucide -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- CABEÇALHO E NAVEGAÇÃO -->
+  <header class="navbar">
+    <div class="container nav-content">
+      <div class="brand">
+        <i data-lucide="utensils-crossed" class="brand-icon"></i>
+        <div>
+          <h1>Sabor & Arte</h1>
+          <span>Bistrô & Gastronomia</span>
+        </div>
+      </div>
+
+      <nav class="nav-links" id="navLinks">
+        <button class="nav-btn active" data-section="cardapio">
+          <i data-lucide="book-open"></i> Cardápio & Pedido
+        </button>
+        <button class="nav-btn" data-section="clientes">
+          <i data-lucide="user-plus"></i> Clientes
+        </button>
+        <button class="nav-btn" data-section="historico">
+          <i data-lucide="clipboard-list"></i> Histórico de Pedidos
+        </button>
+        <button class="nav-btn" data-section="admin">
+          <i data-lucide="bar-chart-3"></i> Painel Admin
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- NOTIFICAÇÃO FLUTUANTE (TOAST) -->
+  <div id="toast" class="toast hidden"></div>
+
+  <main class="container main-content">
+    <!-- ==================== SEÇÃO 1: CARDÁPIO E CARRINHO ==================== -->
+    <section id="sec-cardapio" class="page-section active">
+      <div class="section-header">
+        <div>
+          <h2>Cardápio Artesanal</h2>
+          <p>Selecione os pratos desejados e finalize o pedido no carrinho ao lado.</p>
+        </div>
+        <div class="category-filters" id="categoryFilters">
+          <button class="cat-btn active" data-cat="Todos">Todos</button>
+          <button class="cat-btn" data-cat="Hambúrgueres">Hambúrgueres</button>
+          <button class="cat-btn" data-cat="Pizzas">Pizzas</button>
+          <button class="cat-btn" data-cat="Massas">Massas</button>
+          <button class="cat-btn" data-cat="Porções">Porções</button>
+          <button class="cat-btn" data-cat="Bebidas">Bebidas</button>
+          <button class="cat-btn" data-cat="Sobremesas">Sobremesas</button>
+        </div>
+      </div>
+
+      <div class="menu-layout">
+        <!-- Grade de Produtos -->
+        <div class="products-grid" id="productsGrid">
+          <!-- Renderizado dinamicamente via JS -->
+        </div>
+
+        <!-- Painel Lateral: Carrinho e Fechamento de Pedido -->
+        <aside class="cart-panel">
+          <div class="cart-header">
+            <h3><i data-lucide="shopping-bag"></i> Novo Pedido</h3>
+            <span class="badge-gold" id="cartCount">0 itens</span>
+          </div>
+
+          <div class="cart-items" id="cartItems">
+            <p class="empty-msg">Seu carrinho está vazio. Adicione itens do cardápio.</p>
+          </div>
+
+          <form id="formPedido" class="order-form">
+            <div class="form-group">
+              <label for="pedidoCliente">Cliente Cadastrado *</label>
+              <select id="pedidoCliente" required>
+                <option value="">Selecione um cliente...</option>
+              </select>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="pedidoTipo">Tipo de Pedido *</label>
+                <select id="pedidoTipo" required>
+                  <option value="Retirada no local">Retirada no local</option>
+                  <option value="Entrega">Entrega (+ R$ 8,00)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="pedidoPagamento">Pagamento *</label>
+                <select id="pedidoPagamento" required>
+                  <option value="PIX">PIX</option>
+                  <option value="Cartão">Cartão</option>
+                  <option value="Dinheiro">Dinheiro</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group hidden" id="grupoEnderecoEntrega">
+              <label for="pedidoEndereco">Endereço de Entrega *</label>
+              <input type="text" id="pedidoEndereco" placeholder="Rua, número, bairro, complemento" />
+            </div>
+
+            <div class="form-group">
+              <label for="pedidoDesconto">Desconto Promocional (R$)</label>
+              <input type="number" id="pedidoDesconto" min="0" step="0.50" value="0" />
+            </div>
+
+            <div class="form-group">
+              <label for="pedidoObs">Observações do Pedido</label>
+              <textarea id="pedidoObs" rows="2" placeholder="Ex: Ponto da carne, retirar cebola..."></textarea>
+            </div>
+
+            <div class="order-summary">
+              <div class="summary-line">
+                <span>Subtotal:</span>
+                <strong id="resumoSubtotal">R$ 0,00</strong>
+              </div>
+              <div class="summary-line">
+                <span>Taxa de Entrega:</span>
+                <strong id="resumoTaxa">R$ 0,00</strong>
+              </div>
+              <div class="summary-line">
+                <span>Desconto:</span>
+                <strong id="resumoDesconto">- R$ 0,00</strong>
+              </div>
+              <div class="summary-total">
+                <span>Total a Pagar:</span>
+                <strong id="resumoTotal">R$ 0,00</strong>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-primary full-width">
+              <i data-lucide="check-circle"></i> Finalizar Pedido
+            </button>
+          </form>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== SEÇÃO 2: CADASTRO DE CLIENTES ==================== -->
+    <section id="sec-clientes" class="page-section">
+      <div class="section-header">
+        <div>
+          <h2>Cadastro de Clientes</h2>
+          <p>Gerencie a base de clientes com validação de CPF e e-mail únicos.</p>
+        </div>
+      </div>
+
+      <div class="two-col-grid">
+        <div class="card">
+          <h3>Novo Cliente</h3>
+          <form id="formCliente" novalidate>
+            <div class="form-group">
+              <label for="cliNome">Nome Completo *</label>
+              <input type="text" id="cliNome" placeholder="Ex: Mariana Silva Oliveira" required />
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="cliCpf">CPF *</label>
+                <input type="text" id="cliCpf" maxlength="14" placeholder="000.000.000-00" required />
+              </div>
+              <div class="form-group">
+                <label for="cliTelefone">Telefone *</label>
+                <input type="text" id="cliTelefone" maxlength="15" placeholder="(11) 99999-9999" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="cliEmail">E-mail *</label>
+              <input type="email" id="cliEmail" placeholder="cliente@email.com" required />
+            </div>
+
+            <div class="form-group">
+              <label for="cliEndereco">Endereço Completo *</label>
+              <input type="text" id="cliEndereco" placeholder="Av. Paulista, 1000 - Bela Vista" required />
+            </div>
+
+            <div id="clienteFeedback" class="feedback-box hidden"></div>
+
+            <button type="submit" class="btn-primary">
+              <i data-lucide="save"></i> Salvar Cliente
+            </button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Clientes Cadastrados</h3>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Nome</th>
+                  <th>CPF</th>
+                  <th>Telefone</th>
+                  <th>Cadastro</th>
+                </tr>
+              </thead>
+              <tbody id="tabelaClientes"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SEÇÃO 3: HISTÓRICO E CONSULTAS ==================== -->
+    <section id="sec-historico" class="page-section">
+      <div class="section-header">
+        <div>
+          <h2>Histórico e Acompanhamento de Pedidos</h2>
+          <p>Consulte pedidos, atualize o fluxo de preparo e emita comprovantes.</p>
+        </div>
+      </div>
+
+      <!-- Barra de Filtros -->
+      <div class="card filter-bar">
+        <div class="form-group">
+          <label for="filtroBusca">Nº Pedido, Nome ou CPF</label>
+          <input type="text" id="filtroBusca" placeholder="Ex: 12 ou João ou 123.456..." />
+        </div>
+        <div class="form-group">
+          <label for="filtroData">Data do Pedido</label>
+          <input type="date" id="filtroData" />
+        </div>
+        <div class="form-group">
+          <label for="filtroStatus">Status</label>
+          <select id="filtroStatus">
+            <option value="">Todos os Status</option>
+            <option value="Aguardando confirmação">Aguardando confirmação</option>
+            <option value="Confirmado">Confirmado</option>
+            <option value="Em preparação">Em preparação</option>
+            <option value="Saiu para entrega">Saiu para entrega</option>
+            <option value="Pronto para retirada">Pronto para retirada</option>
+            <option value="Finalizado">Finalizado</option>
+            <option value="Cancelado">Cancelado</option>
+          </select>
+        </div>
+        <div class="filter-actions">
+          <button id="btnFiltrar" class="btn-primary"><i data-lucide="search"></i> Filtrar</button>
+          <button id="btnLimparFiltros" class="btn-secondary">Limpar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Nº</th>
+                <th>Cliente</th>
+                <th>Data / Hora</th>
+                <th>Produtos</th>
+                <th>Total</th>
+                <th>Pagamento</th>
+                <th>Status</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tabelaPedidos"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SEÇÃO 4: PAINEL ADMINISTRATIVO ==================== -->
+    <section id="sec-admin" class="page-section">
+      <div class="section-header">
+        <div>
+          <h2>Painel Administrativo</h2>
+          <p>Indicadores de desempenho consolidados em tempo real a partir do SQLite.</p>
+        </div>
+        <button id="btnAtualizarAdmin" class="btn-secondary">
+          <i data-lucide="refresh-cw"></i> Atualizar Dados
+        </button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Faturamento Total (Ativos)</span>
+          <strong class="kpi-value gold" id="kpiFaturamento">R$ 0,00</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Total de Pedidos</span>
+          <strong class="kpi-value" id="kpiTotalPedidos">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Em Andamento</span>
+          <strong class="kpi-value" id="kpiAndamento">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Pedidos Finalizados</span>
+          <strong class="kpi-value" id="kpiFinalizados">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Clientes Cadastrados</span>
+          <strong class="kpi-value" id="kpiClientes">0</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Top 5 Produtos Mais Vendidos</h3>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Produto</th>
+                <th>Categoria</th>
+                <th>Quantidade Vendida</th>
+                <th>Receita Gerada</th>
+              </tr>
+            </thead>
+            <tbody id="tabelaMaisVendidos"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL DE DETALHES E COMPROVANTE ==================== -->
+  <div id="modalPedido" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header no-print">
+        <h3 id="modalTitulo">Detalhes do Pedido</h3>
+        <button id="btnFecharModal" class="close-btn">&times;</button>
+      </div>
+
+      <div id="areaImpressao" class="receipt-box">
+        <!-- Preenchido via JS -->
+      </div>
+
+      <div class="modal-footer no-print">
+        <button id="btnImprimirComprovante" class="btn-primary">
+          <i data-lucide="printer"></i> Imprimir Comprovante
+        </button>
+        <button id="btnFecharModalRodape" class="btn-secondary">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "sistema-restaurante",
+  "version": "1.0.0",
+  "description": "Sistema web completo de gestão de pedidos e clientes para restaurante com SQLite",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "sqlite": "^5.1.1",
+    "sqlite3": "^5.1.7"
+  }
+}
